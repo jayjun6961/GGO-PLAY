@@ -27,6 +27,7 @@ export const STATS = {
   healTeamRegen: { ko: "팀 치유 시 초당 체력 재생", en: "HP regen /s during team heal", cat: "def", unit: "" },
   healDmgTaken:  { ko: "치유 중 받는 대미지", en: "Damage taken while healing", cat: "def", unit: "%", low: true },
   skillWall:     { ko: "스킬 에너지 벽 내구성", en: "Skill energy wall durability", cat: "def", unit: "" },
+  skillZoneTaken:{ ko: "스킬 구역 내부에서 받는 대미지", en: "Damage taken inside skill zone", cat: "def", unit: "%", low: true },
   // 공격
   spread:        { ko: "무기 발사 범위", en: "Weapon spread", cat: "atk", unit: "%", low: true },
   adsSpread:     { ko: "조준 시 발사 범위", en: "Spread when aiming", cat: "atk", unit: "%", low: true },
@@ -54,7 +55,8 @@ export const STATS = {
   itemPick:      { ko: "아이템 줍기 시간", en: "Item pickup time", cat: "util", unit: "%", low: true },
   boxOpen:       { ko: "상자 열기 시간", en: "Crate opening time", cat: "util", unit: "%", low: true },
   magazine:      { ko: "탄창", en: "Magazine", cat: "util", unit: "" },
-  skillDur:      { ko: "스킬 지속 시간", en: "Skill duration", cat: "util", unit: "" }
+  skillDur:      { ko: "스킬 지속 시간", en: "Skill duration", cat: "util", unit: "" },
+  skillRadius:   { ko: "스킬 능력 반경", en: "Skill ability radius", cat: "util", unit: "" }
 };
 
 /* 세트 효과. 아래 목록은 게임 표기대로 "그 단계에서 적용되는 효과 전체"입니다. (낮은 단계 효과가 포함되어 있어 합치지 않고 가장 높은 단계 하나만 적용합니다.) */
@@ -73,6 +75,14 @@ export const SETS = {
       2: { healTeamRegen: 10, adsSpread: -18 },
       4: { healTeamRegen: 10, adsSpread: -18, boxOpen: -40, skillDur: 1, healDmgTaken: -20 },
       6: { healTeamRegen: 10, adsSpread: -18, boxOpen: -40, skillDur: 1, healDmgTaken: -20, adsRange: 21, skillWall: 5 }
+    }
+  },
+  t: {
+    ko: "테스 전기", en: "Tess Electric",
+    tiers: {
+      2: { healTeamRegen: 10, reload: -21 },
+      4: { healTeamRegen: 10, reload: -21, boxOpen: -40, skillRadius: 25, healDmgTaken: -20 },
+      6: { healTeamRegen: 10, reload: -21, boxOpen: -40, skillRadius: 25, healDmgTaken: -20, vsArmorDmg: 10, skillZoneTaken: -10 }
     }
   },
   b: {
@@ -240,6 +250,47 @@ export const CHARACTERS = [
         { name: "베르덱스", lv: 4, fx: { moveSpread: -14, adsRange: -12 } },
         { name: "클램프조", lv: 5, fx: { spreadCoef: -15, range: 21, fireRate: -8, reload: 10 } },
         { name: "픽터", lv: 5, fx: { moveSpread: -15, range: 21, reload: 10, adsRange: -15 } }
+      ]
+    })
+  },
+  {
+    id: "tess", name: "테스", set: "t",
+    equip: buildEquip({
+      hat: { name: "테스 전기 뿔", set: "t", fx: { armorRegen: 19, view: 66 } },
+      body: { name: "테스 전기 심장", set: "t", fx: { armorPen: 10, maxArmor: 13 } },
+      glove: { name: "테스 전기 장갑", set: "t", fx: { fireRate: 13, runNoise: -26 } },
+      shoes: { name: "테스 전기 부츠", set: "t", fx: { hpRegen: 19, moveSpeed: 13 } },
+      acc1: { name: "테스 전기 반지", set: "t", fx: { vsHpDmg: 11, adsRange: 26 } },
+      acc2: { name: "테스 전기 테이저", set: "t", fx: { recoil: -38, maxHp: 13 } }
+    }),
+    weapons: weaponSlots({
+      muzzle: [
+        { name: "엣지", lv: 4, fx: { spreadCoef: -14, reload: 9 } },
+        { name: "벌집", lv: 4, fx: { fireRate: 9, armorPen: -4 } },
+        { name: "매로우게이트", lv: 4, fx: { vsArmorDmg: 9, range: -14 } },
+        { name: "스밀리안", lv: 5, fx: { fireRate: 10, spreadCoef: -15, reload: 10, armorPen: -5 } },
+        { name: "디오", lv: 5, fx: { vsArmorDmg: 10, fireRate: 10, armorPen: -5, range: -16 } }
+      ],
+      scope: [
+        { name: "네스트라인", lv: 4, fx: { fireRate: 9, vsArmorDmg: -7 } },
+        { name: "아르코", lv: 4, fx: { spreadCoef: -14, reload: 9 } },
+        { name: "브랙트", lv: 4, fx: { vsArmorDmg: 9, fireRate: -7 } },
+        { name: "레든", lv: 5, fx: { fireRate: 10, spreadCoef: -15, vsArmorDmg: -8, reload: 10 } },
+        { name: "갈바니", lv: 5, fx: { vsArmorDmg: 10, spreadCoef: -15, fireRate: -8, reload: 10 } }
+      ],
+      spring: [
+        { name: "프로스트턴", lv: 4, fx: { moveSpread: -14, adsRange: -12 } },
+        { name: "샷트라", lv: 4, fx: { magazine: 4, reload: 9 } },
+        { name: "고어라인", lv: 4, fx: { armorPen: 6, vsHpDmg: -7 } },
+        { name: "스피어", lv: 5, fx: { moveSpread: -15, magazine: 5, reload: 10, adsRange: -15 } },
+        { name: "린트글래스", lv: 5, fx: { magazine: 5, armorPen: 8, vsHpDmg: -8, reload: 10 } }
+      ],
+      grip: [
+        { name: "라비클", lv: 4, fx: { magazine: 4, vsArmorDmg: -7 } },
+        { name: "베일", lv: 4, fx: { moveSpread: -14, range: -14 } },
+        { name: "라쿠나", lv: 4, fx: { armorPen: 6, magazine: -4 } },
+        { name: "할버드", lv: 5, fx: { moveSpread: -15, magazine: 5, vsArmorDmg: -8, range: -16 } },
+        { name: "니콜라", lv: 5, fx: { moveSpread: -15, armorPen: 8, magazine: -3, range: -16 } }
       ]
     })
   }
