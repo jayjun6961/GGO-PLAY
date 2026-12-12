@@ -35,9 +35,8 @@ var T = {
     },
     data: {
       combo: {
-        cols: ["순위", "무기", "장비", "모듈", "효율"], top: 0,
-        rows: [["1위", "A", "2", "3", "100.00%"], ["2위", "A", "1", "4", "99.32%"], ["3위", "B", "2", "3", "99.18%"], ["4위", "A", "3", "2", "99.03%"], ["5위", "B", "1", "4", "98.83%"]],
-        tips: ["효율은 1위 조합을 100%로 놓고 비교합니다.", "설정을 모두 끝낸 뒤 결과를 확인하세요.", "결과는 참고용이며 실제 게임과 차이가 있을 수 있습니다."]
+        cols: ["순위", "캐릭터", "최고 전투력", "효율"], top: 0,
+        tips: ["최고 전투력은 장비 6칸과 무기 4칸을 가장 좋게 맞췄을 때의 값입니다.", "효율은 전투력이 가장 높은 캐릭터를 100%로 놓고 비교합니다.", "결과는 참고용이며 실제 게임과 차이가 있을 수 있습니다."]
       },
       league: {
         cols: ["대회", "일시", "상태"],
@@ -75,9 +74,8 @@ var T = {
     },
     data: {
       combo: {
-        cols: ["Rank", "Weapon", "Gear", "Module", "Efficiency"], top: 0,
-        rows: [["1st", "A", "2", "3", "100.00%"], ["2nd", "A", "1", "4", "99.32%"], ["3rd", "B", "2", "3", "99.18%"], ["4th", "A", "3", "2", "99.03%"], ["5th", "B", "1", "4", "98.83%"]],
-        tips: ["Efficiency is measured against the top combo at 100%.", "Finish all settings, then check the results.", "Results are for reference and may differ from the game."]
+        cols: ["Rank", "Character", "Best power", "Efficiency"], top: 0,
+        tips: ["Best power is the value when all 6 gear slots and 4 weapon slots are set optimally.", "Efficiency compares each character to the one with the highest power (100%).", "Results are for reference and may differ from the game."]
       },
       league: {
         cols: ["Event", "When", "Status"],
@@ -577,7 +575,8 @@ function renderPreview() {
   var t = T[state.lang];
   var d = t.data[state.menu];
   $("thead").innerHTML = "<tr>" + d.cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr>";
-  $("tbody").innerHTML = d.rows.map(function (r, i) {
+  var rows = state.menu === "combo" ? comboPreviewRows() : d.rows;
+  $("tbody").innerHTML = rows.map(function (r, i) {
     var cells = r.map(function (cell) {
       if (cell === "go") return '<td><button class="mini-btn" type="button" data-move="' + esc(r[0]) + '">' + d.goLabel + "</button></td>";
       if (Array.isArray(cell)) return '<td><span class="tag ' + cell[1] + '">' + cell[0] + "</span></td>";
@@ -590,7 +589,7 @@ function renderPreview() {
   $("tips").innerHTML = tipItems.map(function (x) { return "<li>" + x + "</li>"; }).join("");
   $("tipTitle").textContent = d.conds ? s("condTitle") : t.tipTitle;
   $("openBtn").textContent = state.menu === "channel" ? s("moveOpen") : t.open;
-  $("sampleNote").hidden = state.menu !== "combo";
+  $("sampleNote").hidden = true;
 }
 
 function renderHomeText() {
@@ -696,6 +695,44 @@ function cbMax(ch) {
   CB_CATS.forEach(function (c) { max[c] += eqBest[c]; });
   CB_MAX[ch.id] = max;
   return max;
+}
+var CB_BEST = {};
+/* 캐릭터별 최고 전투력: 장비는 모든 조합, 무기는 칸마다 가장 좋은 부품을 골라 가중 점수가 가장 큰 조합을 찾습니다. */
+function cbBest(ch) {
+  cbSetup();
+  if (CB_BEST[ch.id] !== undefined) return CB_BEST[ch.id];
+  var max = cbMax(ch);
+  var m = {};
+  CB_CATS.forEach(function (c) { m[c] = WEIGHTS[c] / max[c]; });
+  function val(v) { return m.atk * v.atk + m.def * v.def + m.util * v.util; }
+  var wBest = 0;
+  ch.weapons.forEach(function (sl) { wBest += Math.max(0, Math.max.apply(null, sl.items.map(function (it) { return val(it.vec); }))); });
+  var eBest = 0;
+  (function walk(i, sum, cnt) {
+    if (i === ch.equip.length) {
+      var total = sum;
+      Object.keys(cnt).forEach(function (id) { var tv = cbTier(id, cnt[id]); if (tv) total += val(tv.vec); });
+      if (total > eBest) eBest = total;
+      return;
+    }
+    ch.equip[i].items.forEach(function (it) {
+      var nc = Object.assign({}, cnt);
+      if (it.set) nc[it.set] = (nc[it.set] || 0) + 1;
+      walk(i + 1, sum + val(it.vec), nc);
+    });
+  })(0, 0, {});
+  CB_BEST[ch.id] = Math.max(0, Math.round((wBest + eBest) * POWER_SCALE));
+  return CB_BEST[ch.id];
+}
+/* 메인 화면 미리보기: 캐릭터를 최고 전투력 순으로 늘어놓고, 1위를 100%로 한 효율을 보여줍니다. */
+function comboPreviewRows() {
+  var list = CHARACTERS.map(function (ch) { return { name: ch.name, power: cbBest(ch) }; });
+  list.sort(function (a, b) { return b.power - a.power; });
+  var top = list.length ? list[0].power : 0;
+  return list.map(function (r, i) {
+    var rank = state.lang === "en" ? (i + 1) + (["st", "nd", "rd"][i] || "th") : (i + 1) + "위";
+    return [rank, r.name, r.power.toLocaleString(), (top ? (r.power / top * 100).toFixed(2) : "0.00") + "%"];
+  });
 }
 function cbTier(setId, n) {
   var best = null;
