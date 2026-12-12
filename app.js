@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, where, addDoc, writeBatch, serverTimestamp, Timestamp, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { WEIGHTS, POWER_SCALE, CHARACTERS, STATS, SETS, EQUIP, WEAPONS } from "./items.js";
+import { WEIGHTS, POWER_SCALE, CHARACTERS, STATS, SETS } from "./items.js";
 
 /* 각 메뉴의 실제 페이지 주소가 정해지면 아래에 넣으면 됩니다. 비어 있으면 안내 토스트만 표시됩니다. */
 var ROUTES = { combo: "", league: "", channel: "" };
@@ -300,7 +300,7 @@ var VIEWS = ["loading", "login", "signup", "pending", "admin", "home", "move", "
 var SERVERS = ["꼬리아1", "꼬리아2", "꼬리별"];
 var state = { lang: "ko", menu: "combo", view: "loading", tab: "req", signup: { step: 1, code: "" }, user: null, busy: false, moveTarget: "꼬리아1", moveFrom: "기타", lg: { year: "2026", type: "league" } };
 var lgData = {};
-var cb = { char: CHARACTERS[0].id, picks: {} };
+var cb = { char: CHARACTERS[0].id, all: {} };   // all: 캐릭터별로 고른 아이템
 var alg = { year: "2026", type: "league", text: "", ready: false, loadedFor: "" };
 var myMoves = { loaded: false, failed: false, items: [] };
 var admin = { loaded: false, loading: false, failed: false, requests: [], members: [], codes: [], moves: [] };
@@ -627,28 +627,56 @@ function renderAll() {
 /* ---------- 조합 계산기 ---------- */
 var CB_CATS = ["atk", "def", "util"];
 var CB_REF = {};
-var CB_MAX = null;
+var CB_READY = false;
+var CB_MAX = {};
+function cbChar() { return CHARACTERS.filter(function (c) { return c.id === cb.char; })[0] || CHARACTERS[0]; }
+function cbPicks() { return cb.all[cb.char] || (cb.all[cb.char] = {}); }
+function cbSlots(ch) { return ch.equip.concat(ch.weapons); }
 function cbImpr(key, v) { return STATS[key].low ? -v : v; }   // 능력 향상은 +, 저하는 -
 function cbVec(fx) {
   var v = { atk: 0, def: 0, util: 0 };
   Object.keys(fx).forEach(function (k) { v[STATS[k].cat] += cbImpr(k, fx[k]) / CB_REF[k] * 100 * (STATS[k].w || 1); });
   return v;
 }
+/* 기준값(능력치별 100점)은 모든 캐릭터의 아이템과 세트 효과를 통틀어 한 번만 계산합니다. */
 function cbSetup() {
-  if (CB_MAX) return;
-  function scan(fx) { Object.keys(fx).forEach(function (k) { CB_REF[k] = Math.max(CB_REF[k] || 0, cbImpr(k, fx[k])); }); }
-  EQUIP.concat(WEAPONS).forEach(function (sl) { sl.items.forEach(function (it) { scan(it.fx); }); });
+  if (CB_READY) return;
+  function each(fn) {
+    var seen = [];
+    CHARACTERS.forEach(function (ch) { cbSlots(ch).forEach(function (sl) { sl.items.forEach(function (it) { if (seen.indexOf(it) === -1) { seen.push(it); fn(it); } }); }); });
+  }
+  function scan(fx) {
+    Object.keys(fx).forEach(function (k) {
+      var v = cbImpr(k, fx[k]);
+      if (v > 0) CB_REF[k] = Math.max(CB_REF[k] || 0, v);
+    });
+  }
+  function scanFallback(fx) {   // 저하로만 나오는 능력치는 가장 큰 절댓값을 기준으로 삼습니다.
+    Object.keys(fx).forEach(function (k) { if (!CB_REF[k]) CB_REF[k] = Math.abs(fx[k]); });
+  }
+  each(function (it) { scan(it.fx); });
   Object.keys(SETS).forEach(function (id) { Object.keys(SETS[id].tiers).forEach(function (n) { scan(SETS[id].tiers[n]); }); });
-  EQUIP.concat(WEAPONS).forEach(function (sl) { sl.items.forEach(function (it) { it.vec = cbVec(it.fx); }); });
-  Object.keys(SETS).forEach(function (id) { Object.keys(SETS[id].tiers).forEach(function (n) { SETS[id].tiers[n] = { fx: SETS[id].tiers[n], vec: null }; SETS[id].tiers[n].vec = cbVec(SETS[id].tiers[n].fx); }); });
-  /* 구분별 최대치: 장비는 모든 조합(7^6)을 돌려 세트 효과까지 포함하고, 무기는 칸마다 가장 좋은 부품을 고릅니다. */
+  each(function (it) { scanFallback(it.fx); });
+  each(function (it) { it.vec = cbVec(it.fx); });
+  Object.keys(SETS).forEach(function (id) {
+    Object.keys(SETS[id].tiers).forEach(function (n) {
+      var fx = SETS[id].tiers[n];
+      SETS[id].tiers[n] = { fx: fx, vec: cbVec(fx) };
+    });
+  });
+  CB_READY = true;
+}
+/* 구분별 최대치(캐릭터마다): 장비는 모든 조합(7^6)을 돌려 세트 효과까지 포함하고, 무기는 칸마다 가장 좋은 부품을 고릅니다. */
+function cbMax(ch) {
+  cbSetup();
+  if (CB_MAX[ch.id]) return CB_MAX[ch.id];
   var max = { atk: 0, def: 0, util: 0 };
-  WEAPONS.forEach(function (sl) {
+  ch.weapons.forEach(function (sl) {
     CB_CATS.forEach(function (c) { max[c] += Math.max(0, Math.max.apply(null, sl.items.map(function (it) { return it.vec[c]; }))); });
   });
   var eqBest = { atk: 0, def: 0, util: 0 };
   (function walk(i, sum, cnt) {
-    if (i === EQUIP.length) {
+    if (i === ch.equip.length) {
       var s2 = { atk: sum.atk, def: sum.def, util: sum.util };
       Object.keys(cnt).forEach(function (id) {
         var tv = cbTier(id, cnt[id]);
@@ -657,15 +685,16 @@ function cbSetup() {
       CB_CATS.forEach(function (c) { if (s2[c] > eqBest[c]) eqBest[c] = s2[c]; });
       return;
     }
-    EQUIP[i].items.forEach(function (it) {
+    ch.equip[i].items.forEach(function (it) {
       var ns = { atk: sum.atk + it.vec.atk, def: sum.def + it.vec.def, util: sum.util + it.vec.util };
-      var nc = { g: cnt.g, b: cnt.b };
-      if (it.set) nc[it.set]++;
+      var nc = Object.assign({}, cnt);
+      if (it.set) nc[it.set] = (nc[it.set] || 0) + 1;
       walk(i + 1, ns, nc);
     });
-  })(0, { atk: 0, def: 0, util: 0 }, { g: 0, b: 0 });
+  })(0, { atk: 0, def: 0, util: 0 }, {});
   CB_CATS.forEach(function (c) { max[c] += eqBest[c]; });
-  CB_MAX = max;
+  CB_MAX[ch.id] = max;
+  return max;
 }
 function cbTier(setId, n) {
   var best = null;
@@ -678,20 +707,23 @@ function cbFmt(key, v) {
 }
 function cbCalc() {
   cbSetup();
+  var ch = cbChar();
+  var max = cbMax(ch);
+  var picks = cbPicks();
   var picked = [];
   var sum = { atk: 0, def: 0, util: 0 };
   var totals = {};
-  var cnt = { g: 0, b: 0 };
+  var cnt = {};
   function add(fx) { Object.keys(fx).forEach(function (k) { totals[k] = (totals[k] || 0) + fx[k]; }); }
-  EQUIP.concat(WEAPONS).forEach(function (sl) {
-    var idx = cb.picks[sl.id];
+  cbSlots(ch).forEach(function (sl) {
+    var idx = picks[sl.id];
     if (idx === undefined || idx === "") return;
     var it = sl.items[Number(idx)];
     if (!it) return;
     picked.push({ slot: sl, item: it });
     CB_CATS.forEach(function (c) { sum[c] += it.vec[c]; });
     add(it.fx);
-    if (it.set) cnt[it.set]++;
+    if (it.set) cnt[it.set] = (cnt[it.set] || 0) + 1;
   });
   var sets = [];
   Object.keys(cnt).forEach(function (id) {
@@ -702,7 +734,7 @@ function cbCalc() {
     add(tv.fx);
   });
   var rate = {}, weighted = 0;
-  CB_CATS.forEach(function (c) { rate[c] = sum[c] / CB_MAX[c]; weighted += WEIGHTS[c] * rate[c]; });
+  CB_CATS.forEach(function (c) { rate[c] = sum[c] / max[c]; weighted += WEIGHTS[c] * rate[c]; });
   return { picked: picked, sets: sets, totals: totals, rate: rate, power: Math.max(0, Math.round(weighted * POWER_SCALE)) };
 }
 function cbTags(fx, wantGain) {
@@ -713,9 +745,11 @@ function cbTags(fx, wantGain) {
 }
 function renderCombo() {
   var L = state.lang;
+  var ch = cbChar();
+  var picks = cbPicks();
   function opts(sl, withLv) {
     return '<option value="">' + esc(s("cbNone")) + "</option>" + sl.items.map(function (it, i) {
-      return '<option value="' + i + '"' + (String(cb.picks[sl.id]) === String(i) ? " selected" : "") + ">" + esc(it.name + (withLv ? " (L" + it.lv + ")" : "")) + "</option>";
+      return '<option value="' + i + '"' + (String(picks[sl.id]) === String(i) ? " selected" : "") + ">" + esc(it.name + (withLv ? " (L" + it.lv + ")" : "")) + "</option>";
     }).join("");
   }
   function field(sl, withLv) {
@@ -723,9 +757,9 @@ function renderCombo() {
   }
   $("cbSelects").innerHTML =
     '<div class="cb-group"><h3 class="sub-title">' + esc(s("cbChar")) + '</h3><div class="cb-grid"><div class="field"><select class="input" data-cb="char">' +
-      CHARACTERS.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + "</option>"; }).join("") + "</select></div></div></div>" +
-    '<div class="cb-group"><h3 class="sub-title">' + esc(s("cbEquip")) + '</h3><div class="cb-grid">' + EQUIP.map(function (sl) { return field(sl, false); }).join("") + "</div></div>" +
-    '<div class="cb-group"><h3 class="sub-title">' + esc(s("cbWeapon")) + '</h3><div class="cb-grid">' + WEAPONS.map(function (sl) { return field(sl, true); }).join("") + "</div></div>";
+      CHARACTERS.map(function (c) { return '<option value="' + c.id + '"' + (c.id === ch.id ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></div></div></div>" +
+    '<div class="cb-group"><h3 class="sub-title">' + esc(s("cbEquip")) + '</h3><div class="cb-grid">' + ch.equip.map(function (sl) { return field(sl, false); }).join("") + "</div></div>" +
+    '<div class="cb-group"><h3 class="sub-title">' + esc(s("cbWeapon")) + '</h3><div class="cb-grid">' + ch.weapons.map(function (sl) { return field(sl, true); }).join("") + "</div></div>";
 
   var r = cbCalc();
   var html = "";
@@ -1200,7 +1234,7 @@ $("cbSelects").addEventListener("change", function (e) {
   var sel = e.target.closest("[data-cb]");
   if (!sel) return;
   var k = sel.getAttribute("data-cb");
-  if (k === "char") cb.char = sel.value; else cb.picks[k] = sel.value;
+  if (k === "char") cb.char = sel.value; else cbPicks()[k] = sel.value;
   renderCombo();
 });
 
