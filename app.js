@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeAuth, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, where, addDoc, writeBatch, serverTimestamp, Timestamp, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { WEIGHTS, POWER_SCALE, CHARACTERS, STATS, SETS } from "./items.js";
@@ -173,7 +173,8 @@ var S = {
 /* ---------- Firebase ---------- */
 /* 로그인 아이디는 내부적으로 "아이디@ggo-play.local" 형태의 이메일로 바꿔서 Firebase Authentication에 보냅니다. */
 var app = initializeApp(firebaseConfig);
-var auth = getAuth(app);
+/* 로그인 상태를 브라우저 탭/창을 닫으면 사라지는 세션 저장소에만 둡니다. 브라우저를 새로 열면 항상 로그아웃 상태에서 시작합니다. */
+var auth = initializeAuth(app, { persistence: browserSessionPersistence });
 var db = getFirestore(app);
 var ID_DOMAIN = "@ggo-play.local";
 
