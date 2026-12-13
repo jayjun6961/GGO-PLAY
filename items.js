@@ -43,6 +43,7 @@ export const STATS = {
   vsArmorDmg:    { ko: "방어력 상대 대미지", en: "Damage vs armor", cat: "atk", unit: "%" },
   vsHpDmg:       { ko: "체력 상대 대미지", en: "Damage vs HP", cat: "atk", unit: "%" },
   skillZoneDmg:  { ko: "스킬 구역 상대 대미지", en: "Damage in skill zone", cat: "atk", unit: "%" },
+  skillDmg:      { ko: "스킬 대미지", en: "Skill damage", cat: "atk", unit: "%" },
   // 유틸리티
   view:          { ko: "시야 범위", en: "Vision range", cat: "util", unit: "" },
   moveSpeed:     { ko: "이동 속도", en: "Move speed", cat: "util", unit: "%" },
@@ -56,7 +57,8 @@ export const STATS = {
   boxOpen:       { ko: "상자 열기 시간", en: "Crate opening time", cat: "util", unit: "%", low: true },
   magazine:      { ko: "탄창", en: "Magazine", cat: "util", unit: "" },
   skillDur:      { ko: "스킬 지속 시간", en: "Skill duration", cat: "util", unit: "" },
-  skillRadius:   { ko: "스킬 능력 반경", en: "Skill ability radius", cat: "util", unit: "" }
+  skillRadius:   { ko: "스킬 능력 반경", en: "Skill ability radius", cat: "util", unit: "" },
+  skillMaxRange: { ko: "스킬 최대 거리", en: "Skill max range", cat: "util", unit: "" }
 };
 
 /* 세트 효과. 아래 목록은 게임 표기대로 "그 단계에서 적용되는 효과 전체"입니다. (낮은 단계 효과가 포함되어 있어 합치지 않고 가장 높은 단계 하나만 적용합니다.) */
@@ -83,6 +85,22 @@ export const SETS = {
       2: { healTeamRegen: 10, reload: -21 },
       4: { healTeamRegen: 10, reload: -21, boxOpen: -40, skillRadius: 25, healDmgTaken: -20 },
       6: { healTeamRegen: 10, reload: -21, boxOpen: -40, skillRadius: 25, healDmgTaken: -20, vsArmorDmg: 10, skillZoneTaken: -10 }
+    }
+  },
+  y: {
+    ko: "비 그림자", en: "Bi Shadow",
+    tiers: {
+      2: { healTeamRegen: 10, armorRegen: 15 },
+      4: { healTeamRegen: 10, armorRegen: 15, boxOpen: -40, skillMaxRange: 30, healDmgTaken: -20 },
+      6: { healTeamRegen: 10, armorRegen: 15, boxOpen: -40, skillMaxRange: 30, healDmgTaken: -20, pen: 10, skillDmg: 10 }
+    }
+  },
+  d: {
+    ko: "닥 서바이버", en: "Doc Survivor",
+    tiers: {
+      2: { healTeamRegen: 10, fireRate: 9 },
+      4: { healTeamRegen: 10, fireRate: 9, boxOpen: -40, skillRadius: 50, healDmgTaken: -20 },
+      6: { healTeamRegen: 10, fireRate: 9, boxOpen: -40, skillRadius: 50, healDmgTaken: -20, vsHpDmg: 9, skillDmg: 10 }
     }
   },
   b: {
@@ -291,6 +309,88 @@ export const CHARACTERS = [
         { name: "라쿠나", lv: 4, fx: { armorPen: 6, magazine: -4 } },
         { name: "할버드", lv: 5, fx: { moveSpread: -15, magazine: 5, vsArmorDmg: -8, range: -16 } },
         { name: "니콜라", lv: 5, fx: { moveSpread: -15, armorPen: 8, magazine: -3, range: -16 } }
+      ]
+    })
+  },
+  {
+    id: "bi", name: "비", set: "y",
+    equip: buildEquip({
+      hat: { name: "비 그림자 핀", set: "y", fx: { hpRegen: 19, view: 66 } },
+      body: { name: "비 그림자 하트", set: "y", fx: { moveSpread: -27, maxHp: 13 } },
+      glove: { name: "비 그림자 너클", set: "y", fx: { fireRate: 13, armorPen: 11 } },
+      shoes: { name: "비 그림자 부츠", set: "y", fx: { vsArmorDmg: 12, moveSpeed: 12 } },
+      acc1: { name: "비 그림자 장신구", set: "y", fx: { reload: -26, vsHpDmg: 11 } },
+      acc2: { name: "비 그림자 쿠나이", set: "y", fx: { maxArmor: 13, runNoise: -26 } }
+    }),
+    weapons: weaponSlots({
+      muzzle: [
+        { name: "서지", lv: 4, fx: { fireRate: 9, spread: 9 } },
+        { name: "혜성", lv: 4, fx: { pen: 4, magazine: -4 } },
+        { name: "전갈", lv: 4, fx: { armorPen: 6, range: -14 } },
+        { name: "스파크", lv: 5, fx: { fireRate: 10, pen: 5, spread: 10, magazine: -3 } },
+        { name: "테세라", lv: 5, fx: { armorPen: 8, pen: 5, magazine: -3, range: -16 } }
+      ],
+      scope: [
+        { name: "룬", lv: 4, fx: { spread: -14, pen: -4 } },
+        { name: "갤로셋", lv: 4, fx: { moveSpread: -14, reload: 9 } },
+        { name: "스카디", lv: 4, fx: { spreadCoef: -14, magazine: -4 } },
+        { name: "마이어스틸", lv: 5, fx: { spread: -15, moveSpread: -15, reload: 10, pen: -3 } },
+        { name: "커널리스", lv: 5, fx: { moveSpread: -15, spreadCoef: -15, reload: 10, magazine: -3 } }
+      ],
+      spring: [
+        { name: "린들", lv: 4, fx: { moveSpread: -14, range: -14 } },
+        { name: "플렉루트", lv: 4, fx: { magazine: 4, reload: 9 } },
+        { name: "오딘", lv: 4, fx: { armorPen: 6, fireRate: -7 } },
+        { name: "발키리", lv: 5, fx: { moveSpread: -15, magazine: 5, reload: 10, range: -16 } },
+        { name: "블리스터론", lv: 5, fx: { magazine: 5, armorPen: 8, fireRate: -8, reload: 10 } }
+      ],
+      grip: [
+        { name: "와이어바인드", lv: 4, fx: { fireRate: 9, range: -14 } },
+        { name: "코렐", lv: 4, fx: { spreadCoef: -14, adsRange: -12 } },
+        { name: "개시", lv: 4, fx: { range: 18, fireRate: -7 } },
+        { name: "임펄스", lv: 5, fx: { fireRate: 10, spreadCoef: -15, range: -16, adsRange: -15 } },
+        { name: "스로스크", lv: 5, fx: { spreadCoef: -15, range: 21, fireRate: -8, adsRange: -15 } }
+      ]
+    })
+  },
+  {
+    id: "doc", name: "닥", set: "d",
+    equip: buildEquip({
+      hat: { name: "닥 서바이버 마스크", set: "d", fx: { spread: -27, view: 66 } },
+      body: { name: "닥 서바이버 벨트", set: "d", fx: { hpRegen: 19, recoil: -38 } },
+      glove: { name: "닥 서바이버 장갑", set: "d", fx: { vsArmorDmg: 12, adsRange: 26 } },
+      shoes: { name: "닥 서바이버 부츠", set: "d", fx: { moveSpeed: 13, runNoise: -26 } },
+      acc1: { name: "닥 서바이버 목걸이", set: "d", fx: { maxHp: 13, adsMove: 20 } },
+      acc2: { name: "닥 서바이버 로켓", set: "d", fx: { armorPen: 10, itemPick: -38 } }
+    }),
+    weapons: weaponSlots({
+      muzzle: [
+        { name: "빙하", lv: 4, fx: { vsHpDmg: 9, fireRate: -7 } },
+        { name: "타우", lv: 4, fx: { pen: 4, magazine: -4 } },
+        { name: "카파", lv: 4, fx: { fireRate: 9, vsHpDmg: -7 } },
+        { name: "스코치헬름", lv: 5, fx: { vsHpDmg: 10, pen: 5, fireRate: -8, magazine: -10 } },
+        { name: "오버번", lv: 5, fx: { fireRate: 10, pen: 5, vsHpDmg: -8, magazine: -10 } }
+      ],
+      scope: [
+        { name: "래치쏜", lv: 4, fx: { armorPen: 6, adsRange: -12 } },
+        { name: "원", lv: 4, fx: { pen: 4, reload: 9 } },
+        { name: "앵커", lv: 4, fx: { adsRange: 17, armorPen: -4 } },
+        { name: "바이슨", lv: 5, fx: { armorPen: 8, pen: 5, reload: 10, adsRange: -15 } },
+        { name: "하데스", lv: 5, fx: { pen: 5, adsRange: 20, reload: 10, armorPen: -5 } }
+      ],
+      spring: [
+        { name: "블레이즈웰", lv: 4, fx: { vsHpDmg: 9, vsArmorDmg: -7 } },
+        { name: "균열", lv: 4, fx: { moveSpread: -14, fireRate: -7 } },
+        { name: "알파", lv: 4, fx: { vsArmorDmg: 9, vsHpDmg: -7 } },
+        { name: "협곡", lv: 5, fx: { vsHpDmg: 10, moveSpread: -15, vsArmorDmg: -8, fireRate: -8 } },
+        { name: "그래블링크", lv: 5, fx: { vsArmorDmg: 10, moveSpread: -15, vsHpDmg: -8, fireRate: -8 } }
+      ],
+      grip: [
+        { name: "브랜", lv: 4, fx: { armorPen: 6, adsRange: -12 } },
+        { name: "몰트릭스", lv: 4, fx: { vsArmorDmg: 9, range: -14 } },
+        { name: "일렉트로", lv: 4, fx: { adsRange: 17, armorPen: -4 } },
+        { name: "시타델", lv: 5, fx: { vsArmorDmg: 10, armorPen: 8, range: -16, adsRange: -15 } },
+        { name: "글룸", lv: 5, fx: { vsArmorDmg: 10, adsRange: 20, armorPen: -5, range: -16 } }
       ]
     })
   }
