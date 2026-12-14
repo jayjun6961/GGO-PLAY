@@ -44,6 +44,8 @@ export const STATS = {
   vsHpDmg:       { ko: "체력 상대 대미지", en: "Damage vs HP", cat: "atk", unit: "%" },
   skillZoneDmg:  { ko: "스킬 구역 상대 대미지", en: "Damage in skill zone", cat: "atk", unit: "%" },
   skillDmg:      { ko: "스킬 대미지", en: "Skill damage", cat: "atk", unit: "%" },
+  afterSkillDmg: { ko: "스킬 사용 후 무기 대미지", en: "Weapon damage after skill", cat: "atk", unit: "%" },
+  skillPen:      { ko: "스킬 활성화 시 관통 파워", en: "Penetration power while skill is active", cat: "atk", unit: "" },
   // 유틸리티
   view:          { ko: "시야 범위", en: "Vision range", cat: "util", unit: "" },
   moveSpeed:     { ko: "이동 속도", en: "Move speed", cat: "util", unit: "%" },
@@ -101,6 +103,22 @@ export const SETS = {
       2: { healTeamRegen: 10, fireRate: 9 },
       4: { healTeamRegen: 10, fireRate: 9, boxOpen: -40, skillRadius: 50, healDmgTaken: -20 },
       6: { healTeamRegen: 10, fireRate: 9, boxOpen: -40, skillRadius: 50, healDmgTaken: -20, vsHpDmg: 9, skillDmg: 10 }
+    }
+  },
+  p: {
+    ko: "스토커 펑크", en: "Stalker Punk",
+    tiers: {
+      2: { healTeamRegen: 10, moveSpeed: 10 },
+      4: { healTeamRegen: 10, moveSpeed: 10, boxOpen: -40, afterSkillDmg: 7, healDmgTaken: -20 },
+      6: { healTeamRegen: 10, moveSpeed: 10, boxOpen: -40, afterSkillDmg: 7, healDmgTaken: -20, vsArmorDmg: 9, skillDur: 1 }
+    }
+  },
+  w: {
+    ko: "레비 우드랜드", en: "Levi Woodland",
+    tiers: {
+      2: { healTeamRegen: 10, reload: -21 },
+      4: { healTeamRegen: 10, reload: -21, boxOpen: -40, skillDur: 1, healDmgTaken: -20 },
+      6: { healTeamRegen: 10, reload: -21, boxOpen: -40, skillDur: 1, healDmgTaken: -20, recoil: -29, skillPen: 2 }
     }
   },
   b: {
@@ -391,6 +409,88 @@ export const CHARACTERS = [
         { name: "일렉트로", lv: 4, fx: { adsRange: 17, armorPen: -4 } },
         { name: "시타델", lv: 5, fx: { vsArmorDmg: 10, armorPen: 8, range: -16, adsRange: -15 } },
         { name: "글룸", lv: 5, fx: { vsArmorDmg: 10, adsRange: 20, armorPen: -5, range: -16 } }
+      ]
+    })
+  },
+  {
+    id: "stalker", name: "스토커", set: "p",
+    equip: buildEquip({
+      hat: { name: "스토커 펑크 모자", set: "p", fx: { adsRange: 26, view: 66 } },
+      body: { name: "스토커 펑크 벨트", set: "p", fx: { spread: -27, armorPen: 11 } },
+      glove: { name: "스토커 펑크 어깨패드", set: "p", fx: { maxHp: 13, armorRegen: 19 } },
+      shoes: { name: "스토커 펑크 스니커", set: "p", fx: { fireRate: 13, runNoise: -26 } },
+      acc1: { name: "스토커 펑크 체인", set: "p", fx: { vsHpDmg: 11, ammoPick: -38 } },
+      acc2: { name: "스토커 펑크 레이저", set: "p", fx: { magazine: 7, recoil: -38 } }
+    }),
+    weapons: weaponSlots({
+      muzzle: [
+        { name: "레볼트", lv: 4, fx: { vsHpDmg: 9, magazine: -4 } },
+        { name: "패럴랙스", lv: 4, fx: { pen: 4, fireRate: -7 } },
+        { name: "노바", lv: 4, fx: { magazine: 4, vsHpDmg: -7 } },
+        { name: "글리치스파이어", lv: 5, fx: { vsHpDmg: 10, pen: 5, fireRate: -8, magazine: -4 } },
+        { name: "데몬", lv: 5, fx: { magazine: 5, pen: 5, vsHpDmg: -8, fireRate: -8 } }
+      ],
+      scope: [
+        { name: "신들", lv: 4, fx: { armorPen: 6, adsRange: -12 } },
+        { name: "스텐실", lv: 4, fx: { range: 18, pen: -4 } },
+        { name: "오버드라이브", lv: 4, fx: { adsRange: 17, armorPen: -4 } },
+        { name: "워렌", lv: 5, fx: { armorPen: 8, range: 21, pen: -3, adsRange: -15 } },
+        { name: "노멕스", lv: 5, fx: { range: 21, adsRange: 20, armorPen: -5, pen: -3 } }
+      ],
+      spring: [
+        { name: "스카이라치", lv: 4, fx: { vsArmorDmg: 9, fireRate: -7 } },
+        { name: "부트트랩", lv: 4, fx: { vsHpDmg: 9, magazine: -4 } },
+        { name: "눌라크", lv: 4, fx: { fireRate: 9, vsArmorDmg: -7 } },
+        { name: "트레머", lv: 5, fx: { vsHpDmg: 10, vsArmorDmg: 10, fireRate: -8, magazine: -4 } },
+        { name: "그릿혼", lv: 5, fx: { vsHpDmg: 10, fireRate: 10, vsArmorDmg: -8, magazine: -4 } }
+      ],
+      grip: [
+        { name: "타이탄", lv: 4, fx: { armorPen: 6, adsRange: -12 } },
+        { name: "스내퍼", lv: 4, fx: { vsArmorDmg: 9, range: -14 } },
+        { name: "손폴", lv: 4, fx: { adsRange: 17, armorPen: -4 } },
+        { name: "벤데타", lv: 5, fx: { vsArmorDmg: 10, armorPen: 8, range: -16, adsRange: -15 } },
+        { name: "보텍스", lv: 5, fx: { vsArmorDmg: 10, adsRange: 20, armorPen: -5, range: -16 } }
+      ]
+    })
+  },
+  {
+    id: "levi", name: "레비", set: "w",
+    equip: buildEquip({
+      hat: { name: "레비 우드랜드 패치", set: "w", fx: { moveSpread: -27, adsRange: 26 } },
+      body: { name: "레비 우드랜드 벨트", set: "w", fx: { maxArmor: 13, pen: 11 } },
+      glove: { name: "레비 우드랜드 채찍", set: "w", fx: { adsTime: -27, armorPen: 10 } },
+      shoes: { name: "레비 우드랜드 부츠", set: "w", fx: { adsSpread: -27, fireRate: 13 } },
+      acc1: { name: "레비 우드랜드 고양이 태그", set: "w", fx: { armorRegen: 19, view: 66 } },
+      acc2: { name: "레비 우드랜드 라디오", set: "w", fx: { maxHp: 13, runNoise: -26 } }
+    }),
+    weapons: weaponSlots({
+      muzzle: [
+        { name: "닉스", lv: 4, fx: { vsArmorDmg: 9, vsHpDmg: -7 } },
+        { name: "잉클라인", lv: 4, fx: { pen: 4, magazine: -4 } },
+        { name: "황혼", lv: 4, fx: { vsHpDmg: 9, vsArmorDmg: -7 } },
+        { name: "스네어포인트", lv: 5, fx: { vsArmorDmg: 10, pen: 5, vsHpDmg: -8, magazine: -3 } },
+        { name: "폭풍", lv: 5, fx: { vsHpDmg: 10, pen: 5, vsArmorDmg: -8, magazine: -3 } }
+      ],
+      scope: [
+        { name: "사이클론", lv: 4, fx: { adsRange: 17, adsTime: 14 } },
+        { name: "블링크", lv: 4, fx: { fireRate: 9, vsHpDmg: -7 } },
+        { name: "스크림베일", lv: 4, fx: { adsTime: -14, adsRange: -12 } },
+        { name: "드리즐네스트", lv: 5, fx: { fireRate: 10, adsRange: 20, vsHpDmg: -8, adsTime: 15 } },
+        { name: "마그마", lv: 5, fx: { fireRate: 10, adsTime: -15, vsHpDmg: -8, adsRange: -15 } }
+      ],
+      spring: [
+        { name: "토네이도", lv: 4, fx: { adsTime: -14, reload: 9 } },
+        { name: "스킨터", lv: 4, fx: { adsRange: 17, fireRate: -7 } },
+        { name: "횃불", lv: 4, fx: { reload: -9, adsTime: 14 } },
+        { name: "피락시스", lv: 5, fx: { adsTime: -15, adsRange: 20, fireRate: -8, reload: 10 } },
+        { name: "토기", lv: 5, fx: { reload: -10, adsRange: 20, fireRate: -8, adsTime: 15 } }
+      ],
+      grip: [
+        { name: "파이어잭", lv: 4, fx: { reload: -9, vsArmorDmg: -7 } },
+        { name: "오블릭스", lv: 4, fx: { magazine: 4, fireRate: -7 } },
+        { name: "제우스", lv: 4, fx: { vsArmorDmg: 9, reload: 9 } },
+        { name: "코드", lv: 5, fx: { reload: -10, magazine: 5, vsArmorDmg: -8, fireRate: -8 } },
+        { name: "부싯돌", lv: 5, fx: { vsArmorDmg: 10, magazine: 5, fireRate: -8, reload: 10 } }
       ]
     })
   }
